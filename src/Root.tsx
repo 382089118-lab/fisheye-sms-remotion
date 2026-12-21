@@ -8,7 +8,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="FisheyeSMS"
         component={FisheyeSMS}
-        props={{fisheye: 'bulge'}}
+        defaultProps={{fisheye: 'bulge'}}
         durationInFrames={DURATION}
         fps={FPS}
         width={W}
@@ -17,7 +17,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="FisheyeSMSDent"
         component={FisheyeSMS}
-        props={{fisheye: 'dent'}}
+        defaultProps={{fisheye: 'dent'}}
         durationInFrames={DURATION}
         fps={FPS}
         width={W}
