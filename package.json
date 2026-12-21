@@ -1,0 +1,23 @@
+{
+  "name": "fisheye-sms-replica",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remotion replica of a fisheye SMS with content-driven camera moves, moire, vignette and highlight; concave + convex variants",
+  "scripts": {
+    "start": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts FisheyeSMS out/fisheye-concave.mp4",
+    "render:concave": "remotion render src/index.ts FisheyeSMS out/fisheye-concave.mp4",
+    "render:convex": "remotion render src/index.ts FisheyeSMSConvex out/fisheye-convex.mp4",
+    "still": "remotion still src/index.ts FisheyeSMS out/frame.png --frame=30"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.290",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "remotion": "4.0.290"
+  },
+  "devDependencies": {
+    "@types/react": "19.0.0",
+    "typescript": "5.8.2"
+  }
+}
