@@ -7,7 +7,7 @@
     "start": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts FisheyeSMS out/fisheye-concave.mp4",
     "render:concave": "remotion render src/index.ts FisheyeSMS out/fisheye-concave.mp4",
-    "render:convex": "remotion render src/index.ts FisheyeSMSConvex out/fisheye-convex.mp4",
+    "render:convex": "remotion render src/index.ts FisheyeSMSDent out/fisheye-convex.mp4",
     "still": "remotion still src/index.ts FisheyeSMS out/frame.png --frame=30"
   },
   "dependencies": {

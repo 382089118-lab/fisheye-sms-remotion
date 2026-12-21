@@ -22,14 +22,15 @@
 
 ```ts
 cues: [
-  {t: 0.00, zoom: 1.00, x: 0,   y: 0,    hi: 0,   cap: '先看清整条短信'},
-  {t: 0.35, zoom: 1.16, x: 18,  y: -28,  hi: 0,   cap: '发件号码：10688037970779'},
-  {t: 0.75, zoom: 1.30, x: 44,  y: -138, hi: 0,   cap: '正文在讲入校通行'},
-  {t: 1.05, zoom: 1.48, x: 150, y: -322, hi: 1,   cap: '重点：浙大通行码'},  // 推近+聚焦高亮
-  {t: 1.55, zoom: 1.48, x: 150, y: -322, hi: 1,   cap: '记住"浙大"两个字'},
-  {t: 1.95, zoom: 1.18, x: 58,  y: -110, hi: 0.6, cap: '结尾收拢'},
+  {t: 0.00, zoom: 1.00, x: 0,   y: 0,    hi: 0,    cap: '先看清整条短信'},
+  {t: 0.95, zoom: 1.00, x: 0,   y: 0,    hi: 0,    cap: '念到"浙大通行码"——'},
+  {t: 1.03, zoom: 1.06, x: 30,  y: -70,  hi: 0.05, cap: '镜头开始推近'},
+  {t: 1.50, zoom: 1.48, x: 150, y: -322, hi: 1,    cap: '聚焦"浙大"，高亮亮起'},
+  {t: 2.05, zoom: 1.48, x: 150, y: -322, hi: 1,    cap: '保持高亮'},
 ]
 ```
+
+**关键：运镜/高亮必须踩在"讲到那个词"的时刻，不是自己排时间表。** 实测原片 0–1.0 秒黄色高亮像素为 0，1.03 秒才开始出现、1.5 秒完全亮起——所以镜头推近和"浙大"高亮都在 t≈1.0s 同时启动。早先版本从 0.35s 就开始淡入高亮、还在结尾收拢拉远，是"没懂动效在讲解里的展示逻辑"，已按实测重排。
 
 - `t` 秒数锚点；`zoom` 放大倍数；`x/y` 平移像素（把焦点带向画面中央）。
 - `hi` 关键词高亮强度（0–1）；`cap` 是底部「当前讲到哪」的小字。
@@ -41,10 +42,13 @@ cues: [
 
 | Composition | 效果 | 位移贴图 |
 |---|---|---|
-| `FisheyeSMS` | 凹（桶形，边缘向外鼓） | `public/disp-concave.png` (k=0.30) |
-| `FisheyeSMSConvex` | 凸（枕形，边缘向内收） | `public/disp-convex.png` (k=-0.22) |
+| `FisheyeSMS` | **凸**（原片效果，短信框顶边中间低、∪形；枕形畸变） | `public/disp-bulge.png` (k=-0.15) |
+| `FisheyeSMSDent` | 凹（顶边中间高、∩形；桶形畸变） | `public/disp-dent.png` (k=+0.15) |
 
-也可在 `CONFIG.fisheye` 改默认值，或给组件传 `fisheye="convex"`。
+> 凹凸判定看短信框顶边：中间**低**是凸（原片），中间**高**是凹。
+> 位移贴图编码 `R=128+dx×0.5` 与滤镜 `scale=510` 已配平，实际位移≈设计值；早期版本没配平导致畸变只有 41%，两版都像凹的——已修。
+
+也可在 `CONFIG.fisheye` 改默认值（`bulge`/`dent`），或给组件传 `fisheye="dent"`。
 
 ## 运行 / 渲染
 
@@ -62,7 +66,7 @@ npm run still                  # 渲染单帧 → out/frame.png
 
 ```bash
 npx remotion render src/index.ts FisheyeSMS out/fisheye-concave.mp4
-npx remotion render src/index.ts FisheyeSMSConvex out/fisheye-convex.mp4
+npx remotion render src/index.ts FisheyeSMSDent out/fisheye-convex.mp4
 ```
 
 ## 目录
@@ -70,7 +74,7 @@ npx remotion render src/index.ts FisheyeSMSConvex out/fisheye-convex.mp4
 - `src/index.ts` —— 注册入口
 - `src/Root.tsx` —— 注册凹/凸两个 Composition（1080×1102 / 30fps / 61 帧）
 - `src/FisheyeSMS.tsx` —— 主组件（内容锚点 + 运镜引擎 + 界面 + 鱼眼滤镜 + 叠层）
-- `public/disp-concave.png` / `disp-convex.png` —— 两种鱼眼位移贴图（R=x 位移，G=y 位移）
+- `public/disp-bulge.png` / `disp-dent.png` —— 两种鱼眼位移贴图（已配平 scale）（R=x 位移，G=y 位移）
 - `remotion.config.ts` / `tsconfig.json` —— 构建配置
 
 ## 重建位移贴图
@@ -78,19 +82,22 @@ npx remotion render src/index.ts FisheyeSMSConvex out/fisheye-convex.mp4
 ```python
 import numpy as np
 from PIL import Image
-W,H=1080,1102; MAX=200.0
+W,H=1080,1102
 y,x=np.mgrid[0:H,0:W].astype(np.float32)
 cx,cy=W/2,H/2
 nx=(x-cx)/(W/2); ny=(y-cy)/(H/2)
+r2=nx*nx+ny*ny
 def make(k,name):
-    f=1.0+k*(nx*nx+ny*ny)
+    f=1.0+k*r2
     dx=(x-cx)/f-(x-cx); dy=(y-cy)/f-(y-cy)
-    R=np.clip(128+dx/MAX*127,0,255).astype(np.uint8)
-    G=np.clip(128+dy/MAX*127,0,255).astype(np.uint8)
+    # 编码 R=128+dx*0.5，配合滤镜 scale=510 → 实际位移≈dx（已配平）
+    R=np.clip(128+dx*0.5,0,255).astype(np.uint8)
+    G=np.clip(128+dy*0.5,0,255).astype(np.uint8)
     Image.fromarray(np.dstack([R,G,np.full((H,W),128,np.uint8)])).save(name)
-make(0.30,'public/disp-concave.png')   # 凹
-make(-0.22,'public/disp-convex.png')   # 凸
+make(-0.15,'public/disp-bulge.png')  # 凸(原片): 顶边∪
+make(0.15,'public/disp-dent.png')    # 凹: 顶边∩
 ```
+
 
 ## 许可
 

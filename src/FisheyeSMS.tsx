@@ -19,16 +19,16 @@ export const DURATION = 61; // 约 2.03 秒，对齐原片 60 帧
  * 想换内容只改这里，不用动下面的运镜引擎。
  */
 export const CONFIG = {
-  fisheye: 'concave' as 'concave' | 'convex', // 凹(桶形) / 凸(枕形)
-  fisheyeScale: 165, // 畸变强度
-  showCaption: true, // 是否显示底部"当前讲到哪"的小字
+  fisheye: 'bulge' as 'bulge' | 'dent', // bulge=凸(原片,顶边中间低∪) / dent=凹(顶边中间高∩)
+  fisheyeScale: 510, // 畸变强度
+  showCaption: false, // 是否显示底部"当前讲到哪"的小字
+  // 贴合原片实测：0~1.0s 全景零高亮；讲到"浙大通行码"那一刻(t≈1.0s)镜头才推近+高亮同时启动
   cues: [
-    {t: 0.00, zoom: 1.00, x: 0,   y: 0,    hi: 0,   cap: '先看清整条短信'},
-    {t: 0.35, zoom: 1.16, x: 18,  y: -28,  hi: 0,   cap: '发件号码：10688037970779'},
-    {t: 0.75, zoom: 1.30, x: 44,  y: -138, hi: 0,   cap: '正文在讲入校通行'},
-    {t: 1.05, zoom: 1.48, x: 150, y: -322, hi: 1,   cap: '重点：浙大通行码'},
-    {t: 1.55, zoom: 1.48, x: 150, y: -322, hi: 1,   cap: '记住"浙大"两个字'},
-    {t: 1.95, zoom: 1.18, x: 58,  y: -110, hi: 0.6, cap: '结尾收拢'},
+    {t: 0.00, zoom: 1.00, x: 0,   y: 0,    hi: 0, cap: '先看清整条短信'},
+    {t: 0.95, zoom: 1.00, x: 0,   y: 0,    hi: 0, cap: '念到"浙大通行码"——'},
+    {t: 1.03, zoom: 1.06, x: 30,  y: -70,  hi: 0.05, cap: '镜头开始推近'},
+    {t: 1.50, zoom: 1.48, x: 150, y: -322, hi: 1, cap: '聚焦"浙大"，高亮亮起'},
+    {t: 2.05, zoom: 1.48, x: 150, y: -322, hi: 1, cap: '保持高亮'},
   ],
 };
 
@@ -95,7 +95,7 @@ const MessageBubble: React.FC<{highlight: number}> = ({highlight}) => (
   </div>
 );
 
-export const FisheyeSMS: React.FC<{fisheye?: 'concave' | 'convex'}> = ({fisheye}) => {
+export const FisheyeSMS: React.FC<{fisheye?: 'bulge' | 'dent'}> = ({fisheye}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const cam = cameraAt(frame, fps);
@@ -104,7 +104,7 @@ export const FisheyeSMS: React.FC<{fisheye?: 'concave' | 'convex'}> = ({fisheye}
   // 鱼眼镜头呼吸：让畸变有极轻微的起伏，像真实镜头
   const breath = Math.sin((frame / fps) * Math.PI * 2 * 0.8) * 4;
   const scale = CONFIG.fisheyeScale + breath;
-  const disp = kind === 'concave' ? 'disp-concave.png' : 'disp-convex.png';
+  const disp = kind === 'bulge' ? 'disp-bulge.png' : 'disp-dent.png';
 
   // 运镜：推近 + 平移（focus 用中心点，translate 把焦点带向画面中央）
   const camTransform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.zoom})`;
